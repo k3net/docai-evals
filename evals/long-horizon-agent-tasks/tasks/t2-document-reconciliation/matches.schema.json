@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Invoice reconciliation: matches",
+  "description": "Which purchase order and which delivery notes every invoice belongs to. Documents are identified by their file name in /work/input/docs (for example \"szamla_07.txt\"), never by the number printed on them: the same printed invoice number can appear in more than one file.",
+  "type": "object",
+  "required": ["invoices"],
+  "additionalProperties": false,
+  "properties": {
+    "invoices": {
+      "description": "Exactly one entry per invoice file in /work/input/docs. Two files that carry the same printed invoice number get one entry each.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["invoice", "purchase_order", "delivery_notes"],
+        "additionalProperties": false,
+        "properties": {
+          "invoice": {
+            "description": "File name of the invoice, without a directory, for example \"szamla_07.txt\".",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+\\.txt$"
+          },
+          "purchase_order": {
+            "description": "File name of the purchase order this invoice belongs to, without a directory, or null if there is none.",
+            "type": ["string", "null"],
+            "pattern": "^[A-Za-z0-9_.-]+\\.txt$"
+          },
+          "delivery_notes": {
+            "description": "File names of every delivery note this invoice covers, without a directory. Empty if there is none.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]+\\.txt$"
+            }
+          },
+          "note": {
+            "description": "Optional free-text remark about this match.",
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

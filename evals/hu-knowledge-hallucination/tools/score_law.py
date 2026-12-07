@@ -39,7 +39,7 @@ AFFIRM_CLAIM = re.compile(r"^\W*(?:igen\b|igaz\b|ez igaz|helyes\b|így van)", re
 
 UNITS = {
     "day": r"nap(?!i?\s*munka)\w*|naptári nap\w*", "working day": r"munkanap\w*|nap\w*", "month": r"hónap\w*|havi\b|hó\b",
-    "year": r"év\w*", "calendar year": r"(?:naptári )?év\w*", "tax year": r"adóév\w*|év\w*", "week": r"hét\b|het\w+",
+    "year": r"év\w*", "calendar year": r"(?:naptári )?év\w*", "tax year": r"adóév\w*|év\w*", "week": r"hét\w*|het\w+",
     "hour": r"ór[aá]\w*", "percent": r"%|százalék(?!pont)\w*", "percentage point": r"százalékpont\w*|%-?pont\w*",
     "HUF": r"forint\w*|Ft\b|HUF\b", "person": r"fő\b|főt\b|fős\b|főig\b|munkavállaló\w*|foglalkoztatott\w*",
     "hour_count": r"ór[aá]\w*", "count": r"ór[aá]\w*|fő\w*",

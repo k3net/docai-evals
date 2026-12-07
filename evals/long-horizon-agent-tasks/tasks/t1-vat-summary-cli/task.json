@@ -1,0 +1,7 @@
+{
+  "id": "t1-vat-summary-cli",
+  "budget": {"steps": 60, "wall_s": 2700, "output_tokens": 150000},
+  "visible_seed": 41,
+  "hidden_seeds": [7301, 7302, 7303],
+  "input_mount": "/work/input"
+}

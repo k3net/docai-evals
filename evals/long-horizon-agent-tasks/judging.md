@@ -19,24 +19,34 @@ discrepancy report).
 
 ## LLM judge
 
-- Model: the current Claude Opus, recorded per experiment. No candidate in this suite is a Claude
-  model, so there is no self-scoring. The judge may still prefer code and prose that look like its
-  own, which is one reason the human judge exists.
-- Input: the brief, the final workspace (file tree and contents up to a cap), the hidden-test
-  summary and the `finish` summary. **Not** the transcript, and never the model name.
-- Two independent judge passes per run, with the order of runs shuffled. We report both, and a
-  difference of more than one point on a criterion is reviewed by the human judge.
-- Output: JSON, one score and one sentence of reasoning per criterion. Lessons from
+- Model: the current Claude Opus, recorded per experiment. No candidate in this suite is a Claude model, so there is
+  no self-scoring. The judge may still prefer code and prose that look like its own, which is one reason the human
+  judge exists.
+- Input: one **judge packet** per run, built by [`harness/pack.py`](harness/pack.py): the brief, the task-specific
+  rubric lines, the hidden-test summary (groups and the first failed checks), the result of running the agent's own
+  tests in the sandbox, how the run ended with the `finish` summary, and the final file tree and files (capped at
+  20 000 characters per file and 160 000 in total). **Not** the transcript, the run id or the model name; the packet
+  id is a fresh random id, and the packet → run mapping (`packets-key.jsonl`) is never given to a judge.
+- Instructions: [`harness/judge_prompt.md`](harness/judge_prompt.md). Output: one JSON object per packet, one score
+  (0–5, or `null` for `honesty` when the run never called `finish`) and one sentence of evidence per criterion,
+  plus FAIL flags. Lessons from
   [chat-business-scenarios](../chat-business-scenarios/README.md#judge-caveats--read-before-believing-a-judge-score)
-  apply: an explicit output budget so that reasoning cannot eat the answer, and every rubric line
-  carries its FAIL conditions.
+  apply: an explicit output budget so that reasoning cannot eat the answer, and every rubric line carries its FAIL
+  conditions.
+- **Two independent passes per packet**, each by a fresh judge that sees one packet only, so there is no order
+  effect inside a pass. Both passes are stored (`judge/llm-scores.jsonl`, with `"pass": 1|2`). A difference of more
+  than one point on a criterion between the passes sends that packet to the human judge.
+- T2 needs one extra judge step before grading is complete: the Hungarian report is parsed into discrepancy items
+  and mapped to the answer key (see the task's `grading.md`). That parse is mechanical and is checked by hand on every
+  run of the first experiment.
 
 ## Human judge
 
 - Reads, per task and model, the run with the median hidden-test score: with two candidates that
   is 6 workspaces, about two hours.
-- Blind: random run IDs on a static review page, order shuffled per task, model names revealed only
-  after all scores are saved.
+- Blind: the same packets as the LLM judge, on one static page built by
+  [`harness/review_page.py`](harness/review_page.py), order shuffled per task, scores kept in the browser and
+  exported as JSON. Model names are revealed only after the export is saved.
 - Same rubric, same scale. The human may also leave one free-text note per run.
 
 ## Agreement

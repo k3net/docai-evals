@@ -54,6 +54,13 @@ field set, JSON structure, Hungarian formatting conventions, the own-vs-partner 
 inspectable without any real data. They are not a benchmark corpus and results on them are not
 comparable to the results in `experiments/`.
 
+## Generated task data
+
+The long-horizon agent tasks (`evals/long-horizon-agent-tasks/`) do not ship samples; their inputs are written by
+generators with a recorded seed. Names and amounts are invented. Hungarian tax numbers are drawn at random with a
+valid checksum and are not checked against the taxpayer register, so a match with a real taxpayer would be
+coincidental and means nothing.
+
 ## Third-party contributions
 
 Do not attach real documents to issues or pull requests. If you want a document set evaluated,

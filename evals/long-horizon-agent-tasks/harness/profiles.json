@@ -1,0 +1,21 @@
+{
+ "_note": "Sampling and chat-template switches per candidate. Values come from each model card's recommendation for thinking-mode agentic or coding work; the source line is part of the record.",
+ "qwen4": {
+  "source": "Qwen4-35B-A3B model card (README.md in the FP8 snapshot): thinking mode temperature=1.0, top_p=0.95, top_k=20, min_p=0, presence_penalty=0, repetition_penalty=1.0; reasoning_effort high and preserve_thinking are the defaults",
+  "sampling": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0, "repetition_penalty": 1.0},
+  "chat_template_kwargs": {"reasoning_effort": "high", "preserve_thinking": true},
+  "send_back_reasoning": true
+ },
+ "qwen36": {
+  "source": "Qwen3.6-35B-A3B model card: 'Thinking mode for precise coding tasks' temperature=0.6, top_p=0.95, top_k=20, min_p=0, presence_penalty=0, repetition_penalty=1.0; the chat template supports preserve_thinking",
+  "sampling": {"temperature": 0.6, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "presence_penalty": 0.0, "repetition_penalty": 1.0},
+  "chat_template_kwargs": {"enable_thinking": true, "preserve_thinking": true},
+  "send_back_reasoning": true
+ },
+ "mock": {
+  "source": "harness self-test only",
+  "sampling": {"temperature": 0.0},
+  "chat_template_kwargs": {},
+  "send_back_reasoning": true
+ }
+}

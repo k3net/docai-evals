@@ -1,0 +1,7 @@
+{
+  "id": "t2-document-reconciliation",
+  "budget": {"steps": 100, "wall_s": 5400, "output_tokens": 300000},
+  "visible_seed": 1101,
+  "hidden_seeds": [2207, 3313, 4419],
+  "input_mount": "/work/input"
+}

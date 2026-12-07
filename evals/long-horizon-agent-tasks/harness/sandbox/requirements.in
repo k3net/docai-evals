@@ -1,0 +1,7 @@
+pytest
+lxml
+fastapi
+uvicorn
+httpx
+jsonschema
+python-dateutil

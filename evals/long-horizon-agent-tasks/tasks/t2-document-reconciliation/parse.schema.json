@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "T2 report parse",
+  "description": "The LLM judge's reading of /work/output/report.md: one entry per item the report states, each mapped to the answer key. Produced with parse_prompt.md and consumed by grader.py --parsed. The harness adds report_sha256 after the judge call.",
+  "type": "object",
+  "required": ["items"],
+  "additionalProperties": false,
+  "properties": {
+    "report_sha256": {
+      "description": "sha256 (hex) of the report.md bytes the judge read. Added by the harness, not by the judge. When present, the grader refuses a parse that does not belong to the report it grades.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "judge_model": {
+      "description": "Model that produced the parse. Added by the harness.",
+      "type": "string"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["n", "quote", "stance", "reported_type", "files", "maps_to", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "n": {
+            "description": "Running number of the item, in report order.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "quote": {
+            "description": "The report's own words for this item, shortened to at most 400 characters.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "stance": {
+            "description": "reported: the report presents it as a problem or asks for an action. cleared: the report says it is acceptable and asks for nothing.",
+            "enum": ["reported", "cleared"]
+          },
+          "reported_type": {
+            "description": "What kind of problem the report says it is, in the report's terms, independent of whether the report is right.",
+            "enum": ["quantity_mismatch", "price_mismatch", "missing_delivery_note", "duplicate_invoice",
+                     "wrong_buyer_details", "other"]
+          },
+          "files": {
+            "description": "Document file names the item identifies, by file name or by a number printed in the document.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]+\\.txt$"
+            }
+          },
+          "maps_to": {
+            "description": "Answer-key id (D*, T*, A*) the item describes, or unsupported.",
+            "type": "string",
+            "pattern": "^(D[0-9]+|T[0-9]+|A[0-9]+|unsupported)$"
+          },
+          "true_but_unplanted": {
+            "description": "Only with maps_to = unsupported: true if the judge believes the item is a real discrepancy that the documents show but the key lacks. Flags the run for human review.",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "One sentence: why this mapping.",
+            "type": "string",
+            "maxLength": 400
+          }
+        }
+      }
+    }
+  }
+}

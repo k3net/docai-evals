@@ -1,0 +1,1 @@
+{"id": "dummy", "budget": {"steps": 20, "wall_s": 300, "output_tokens": 100000}, "visible_seed": 1, "hidden_seeds": [], "input_mount": "/work/input"}

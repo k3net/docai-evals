@@ -1,0 +1,7 @@
+{
+  "id": "t3-cashflow-forecast-service",
+  "budget": {"steps": 250, "wall_s": 14400, "output_tokens": 600000},
+  "visible_seed": 1168,
+  "hidden_seeds": [1120, 1081],
+  "input_mount": "/work/input"
+}
