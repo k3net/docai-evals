@@ -1,0 +1,179 @@
+id: qwen4-hu-lora-release-gb10
+version: "1.0"
+date: "2026-12-08"
+title: "Qwen4-35B-A3B-FP8 in Hungarian: the release-day regression, an output-head fix, a Hungarian LoRA, and both (the released checkpoint)"
+question: >-
+  Can Qwen4-35B-A3B-FP8 replace Qwen3.6-35B-A3B-FP8 for Hungarian business text, and once it could not, which part of
+  its Hungarian weakness does an lm_head fix remove, which part does a Hungarian LoRA trained on one GB10 remove, and how
+  far do the two together get against production?
+
+task:
+  type: style-transfer            # Hungarian language fine-tuning; the closest schema value. Endpoints: text prediction, foreign-script and misspelling counts, blind writing score, plus KIE / chat / tool / legal gates
+  document_types: [business-letter, explanation, summary, rewrite, legal-question, invoice, chat-scenario]
+  language: [hu, en]
+  output_format: free text; strict JSON for invoice extraction; tool calls for chat
+
+dataset:
+  name: "24 + 300 Hungarian writing tasks; bits-per-character corpora (hu 150, en 150, business/legal 514); hu-knowledge-hallucination; hu-invoice-kie 50; chat-business-scenarios 19; tool gate 84 + 24"
+  size:
+    blind_writing_tasks: 24
+    automatic_writing_tasks: 300
+    bpc_documents_hu: 150
+    bpc_documents_en: 150
+    bpc_documents_business_legal: 514
+    legal_and_rag_answers_per_arm: 3088
+    control_law_questions: 50
+    invoices: 50
+    chat_scenarios: 19
+    tool_gate_items: 108
+    memorization_probes: 1293
+  access: private                 # mixed: two suites public (hu-knowledge-hallucination, long-horizon-agent-tasks); writing tasks held out; invoices and chat scenarios internal
+  ground_truth: >-
+    Blind score and content errors: one human rater (the project owner), model identities hidden, answer order shuffled
+    per task. Han answers, unknown words (Hunspell hu_HU + en_US + domain allow-list) and article errors: rule-based
+    counts on the answer text. Legal eval: the suite's own code scoring plus an LLM judge round, as described in the
+    suite. KIE: the internal invoice scorer described in evals/hu-invoice-kie.
+  notes: >-
+    The full text of the eight laws of hu-knowledge-hallucination was in the training data, so only its control laws
+    test legal knowledge. The business bits-per-character corpus is held out by id but comes from the same source
+    distribution as part of the training data. The 24 blind tasks are kept unpublished as the yardstick of the next
+    training round.
+
+systems:
+  - label: base
+    role: baseline
+    model: Qwen/Qwen4-35B-A3B-FP8 @ 4d35041
+    quantisation: FP8
+    engine: "vllm/vllm-openai:qwen4 (vLLM 0.1.dev26393+gf247de72b), FP8 KV cache, MTP 1 draft token (4d35041 MTP weights), prefix caching"
+    hardware: "DGX Spark GB10"
+    sampling: { writing_tasks: "thinking on, temperature 0.6, top_p 0.95, top_k 20, no presence penalty, production chat system prompt" }
+  - label: LPF
+    role: control
+    model: base + LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA v3.0 (afb3ded6) merged into the BF16 lm_head at scale 1.0
+    notes: "Isolates the output-head fix."
+  - label: L1
+    role: control
+    model: "base + Hungarian LoRA (r 64, alpha 128, 310 BF16 modules: attention, Gated DeltaNet, shared expert) merged into the BF16 weights"
+    notes: "Isolates the training. 22,124 examples, ~21.8 M tokens, 1 epoch, lr 1e-4, routed experts frozen in FP8, trained on one GB10."
+  - label: L1LPF
+    role: candidate
+    model: k3dani/Qwen4-35B-A3B-hu-FP8 (L1 + LPF, one FP8 checkpoint in the base layout)
+    notes: "The released checkpoint; 7 of 33 shards rewritten, routed experts, embeddings, MTP and vision weights byte-identical to the base."
+  - label: Qwen3.6
+    role: reference
+    model: Qwen/Qwen3.6-35B-A3B-FP8
+    quantisation: FP8
+    hardware: "DGX Spark GB10"
+    notes: "The production model and serving profile."
+
+metrics:
+  - name: bits_per_character
+    definition: "Total negative log-likelihood in bits over the corpus divided by its character count; teacher forcing, no sampling."
+    primary: true
+    preregistered: "full"         # round-1 stopping rule: Hungarian below 0.92 or no second round
+  - name: han_answers
+    definition: "Answers containing at least one CJK ideograph."
+    primary: true
+  - name: unknown_words_per_1000
+    definition: "Words rejected by Hunspell hu_HU + en_US and a domain allow-list, per 1,000 words."
+    primary: true
+  - name: blind_writing_score
+    definition: "Mean 1-5 score over 24 tasks, one rater, blind; arm differences by a paired permutation test over tasks. Content error = an invented or wrong fact flagged by the rater."
+    primary: true
+  - name: article_errors
+    definition: "Hungarian article 'a' before a word pronounced with an initial vowel, rule-based count."
+  - name: legal_closed_book_wrong_rate
+    definition: "Share of wrong answers on the control laws of hu-knowledge-hallucination, closed-book, thinking off and on; abstention share alongside."
+  - name: kie_score
+    definition: "Invoice extraction score on 50 invoices x 3 runs, with the number of items whose output changes across runs."
+  - name: chat_scenario_pass
+    definition: "Multi-step business chat scenarios passed, of 19."
+
+decision_rule: >-
+  Go to production only if the Hungarian writing quality reaches production (blind test) without failing the gates:
+  Han 0, no truncated answers, no extraction loops, KIE and tool gate not worse than the base. Round 1 had a stopping
+  rule fixed before training (Hungarian bits per character below 0.92); the round-2 gates (zero truncated blind answers,
+  zero extraction loops) were fixed after round 1. No numeric margin on the blind score was registered.
+
+results:
+  bits_per_character:
+    hu:              { base: 1.044, LPF: 1.041, L1: 0.841, L1LPF: 0.846, Qwen3_6: 0.801 }
+    business_legal:  { base: 0.890, LPF: 0.887, L1: 0.679, L1LPF: 0.680, Qwen3_6: 0.706 }
+    en:              { base: 0.704, LPF: 0.706, L1: 0.658, L1LPF: 0.662, Qwen3_6: 0.655 }
+  writing_24_tasks:
+    han_answers:            { base: 3, LPF: 0, L1: 0, L1LPF: 0, Qwen3_6: 0 }
+    unknown_words_per_1000: { base: 10.0, LPF: 7.7, L1: 4.7, L1LPF: 4.6, Qwen3_6: 3.4 }
+    article_errors:         { base: 4, LPF: 8, L1: 5, L1LPF: 7, Qwen3_6: 0 }
+  writing_300_tasks:
+    han_answers:            { L1: 8, L1LPF: 0, Qwen3_6: 1 }
+    unknown_words_per_1000: { L1: 3.9, L1LPF: 3.4, Qwen3_6: 3.1 }
+    article_errors:         { L1: 44, L1LPF: 23, Qwen3_6: 10 }
+    truncated:              { L1: 1, L1LPF: 0, Qwen3_6: 0 }
+  legal_and_rag_han_answers: { base: "175/3088", LPF: "1/1184", L1: "25/3088", L1LPF: "0/3088" }
+  blind_writing:
+    mean_score:      { base: 2.00, L1LPF: 2.50, Qwen3_6: 3.12 }
+    content_errors:  { base: 23, L1LPF: 17, Qwen3_6: 15 }
+    L1LPF_vs_Qwen3_6: { better: 5, worse: 15, tied: 4, paired_permutation_p: 0.02 }
+    letters_mean:    { L1LPF: 2.17, Qwen3_6: 3.67 }
+    note: "base scored in an earlier round on the same 24 tasks, where Qwen3.6 scored 3.29"
+  legal_control_laws_closed_book_wrong:
+    thinking_off: { base: 0.553, L1: 0.787, L1LPF: 0.727 }
+    thinking_on:  { base: 0.287, L1LPF: 0.180 }
+    abstain_thinking_off: { base: 0.240, L1LPF: 0.053 }
+    with_section_supplied_off_on: { base: [0.007, 0.019], L1LPF: [0.004, 0.015] }
+  kie_50x3:        { base: 93.75, LPF: 93.75, L1: 93.75, L1LPF: 95.75, Qwen3_6: 96.0 }
+  kie_unstable_items: { base: 11, LPF: 12, L1: 11, L1LPF: 10 }
+  tool_gate:       { base: "80/84, 23/24", LPF: "80/84, 23/24", L1: "81/84, 24/24", L1LPF: "80/84, 24/24" }
+  chat_scenarios:  { base: 12, L1LPF: 17, Qwen3_6: 15 }
+  decode_tokens_per_s_hu_one_stream: { base: 41.2, L1LPF: 42.1, Qwen3_6: 51.6 }
+  long_horizon_median_n3:
+    L1_without_head_fix: { T1: 100, T2: 100, T3: 38.7 }
+    base:                { T1: 100, T2: 100, T3: 91.7 }
+    Qwen3_6:             { T1: 63.6, T2: 66.7, T3: 89.1 }
+  memorization_mean_matching_tokens:
+    web_in_training:     { probes: 553, base: 2.1, L1LPF: 2.3, at_least_50: 0 }
+    laws_in_training:    { probes: 163, base: 2.4, L1LPF: 4.5, at_least_50: 0 }
+    web_control:         { probes: 577, base: 2.7, L1LPF: 2.7, at_least_50: 0 }
+
+verdict: >-
+  The output-head fix removes the foreign tokens and nothing else; the LoRA removes most of the misspelling and 82 % of
+  the text-prediction gap but not all foreign tokens; together they give zero Han answers on every set at no KIE or tool
+  cost. The blind writing test closed half the gap to production (2.00 to 2.50, production 3.12, p about 0.02), article
+  errors stayed at more than twice production, and closed-book legal answers got more confidently wrong. Not adopted; released as
+  a research artifact.
+
+reproducibility:
+  level: R3
+  code: partial
+  data: private
+  results: aggregated
+  not_published: >-
+    The training and merge scripts, the 24 and 300 writing tasks and their answers (held out for the next round), the
+    bits-per-character corpus lists, the invoices and chat scenarios (internal documents), and the memorization probe
+    documents. The released weights, the PEFT adapter alone, the redistributable training subset
+    (k3dani/hu-qwen4-lora-open-subset) and the two public suites let a reader re-run the legal and long-horizon parts.
+  verified_by: >-
+    Every number is copied from the internal run log of these measurements and matches the model card of
+    k3dani/Qwen4-35B-A3B-hu-FP8 and the release article.
+
+limitations:
+  - "Blind writing test: 24 tasks, one rater, one sample per arm; the base was scored in an earlier round, and production moved from 3.29 to 3.12 between rounds."
+  - "Internal sets are small (19 chat scenarios, 50 invoices); KIE is not deterministic at temperature 0 on this engine (10-12 of 50 items change across three runs, base included)."
+  - "Contamination: the eight laws of hu-knowledge-hallucination were in the training data; the business bits-per-character corpus shares a source distribution with part of it."
+  - "One setup: FP8 weights, one vLLM build, one GB10, context up to 32k; OpenHuEval, HuLU, code, math, vision input, safety and other quantizations not measured."
+  - "The long-horizon result is for the LoRA without the head fix, n = 3."
+  - "The memorization probe used greedy decoding and 64-token prefixes only."
+
+related:
+  article: "https://docai.hu/blog/qwen4-magyar-kiadas"
+  background_article: "https://docai.hu/blog/qwen4-magyarul-rosszabb"
+  experiments:
+    - "2026-09-18-cjk-damping-dose-response-gb10"
+  evals:
+    - "hu-knowledge-hallucination"
+    - "long-horizon-agent-tasks"
+    - "hu-invoice-kie"
+    - "chat-business-scenarios"
+  references:
+    - "LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA v3.0 (Apache-2.0), merged as the output-head fix."
+    - "QwenLM/Qwen4#15, the cross-language report of the foreign-token leak."
