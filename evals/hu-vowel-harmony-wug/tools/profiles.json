@@ -1,0 +1,56 @@
+{
+ "qwen36-nothink": {
+  "source": "Qwen3.6-35B-A3B, thinking off; the usual Qwen non-thinking sampling (temperature 0.7, top_p 0.8, top_k 20); presence_penalty 0 is our choice for a one-word answer",
+  "sampling": {
+   "temperature": 0.7,
+   "top_p": 0.8,
+   "top_k": 20,
+   "min_p": 0.0,
+   "presence_penalty": 0.0,
+   "repetition_penalty": 1.0
+  },
+  "chat_template_kwargs": {
+   "enable_thinking": false
+  },
+  "max_tokens": 32
+ },
+ "qwen4-nothink": {
+  "source": "Qwen4-35B-A3B (and our hu fine-tunes), thinking off; same sampling as qwen36-nothink for comparability",
+  "sampling": {
+   "temperature": 0.7,
+   "top_p": 0.8,
+   "top_k": 20,
+   "min_p": 0.0,
+   "presence_penalty": 0.0,
+   "repetition_penalty": 1.0
+  },
+  "chat_template_kwargs": {
+   "enable_thinking": false
+  },
+  "max_tokens": 32
+ },
+ "generic-nothink": {
+  "source": "any chat model without a thinking switch",
+  "sampling": {
+   "temperature": 0.7,
+   "top_p": 0.8
+  },
+  "chat_template_kwargs": null,
+  "max_tokens": 32
+ },
+ "flash-next-nothink": {
+  "source": "Qwen3.8-Flash-Next (NVFP4), thinking off; same sampling as qwen36-nothink for comparability (the prod night profile uses temperature 0.6 / presence_penalty 1.5, which is tuned against long-answer loops, not one-word answers)",
+  "sampling": {
+   "temperature": 0.7,
+   "top_p": 0.8,
+   "top_k": 20,
+   "min_p": 0.0,
+   "presence_penalty": 0.0,
+   "repetition_penalty": 1.0
+  },
+  "chat_template_kwargs": {
+   "enable_thinking": false
+  },
+  "max_tokens": 32
+ }
+}

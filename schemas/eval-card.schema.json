@@ -56,8 +56,10 @@
             "classification",
             "inference-performance",
             "style-transfer",
-            "interpretability"
-          ]
+            "interpretability",
+            "language-competence"
+          ],
+          "description": "language-competence = what a model knows of a language's grammar or usage, measured without a downstream task (e.g. minimal pairs, wug tests)."
         },
         "document_types": {
           "type": "array",

@@ -1,0 +1,129 @@
+{
+ "verzio": "1.0",
+ "datum": "2026-12-10",
+ "forras": "pairs-jelolt.jsonl",
+ "forras_sha256": "2b31797cfa083b7aebb4f0f30c19b628b491ee8c2da6061122e0c577c4bcbcb0",
+ "kizaras": "egy anyanyelvi átnéző vak átnézése (2026-12-10): 54 alakpár és 4 kerülendő tétel kizárva",
+ "sha256": "269b8d22415b6623fae2e476cb17cf03820c4278df4f0d76988a275ddc125730",
+ "ujjlenyomat": "269b8d22415b6623",
+ "szavak": 989,
+ "parok": 1970,
+ "kiesett_tetel": 47,
+ "kiesett_par": 94,
+ "osztalyok_fo_szamban": [
+  "B1",
+  "H1",
+  "H2",
+  "H3",
+  "T1",
+  "T2",
+  "T3",
+  "T4"
+ ],
+ "osztalyok": {
+  "B1": {
+   "szavak": 180,
+   "csaladok": 180,
+   "iranyok": {
+    "j": 91,
+    "no_j": 89
+   }
+  },
+  "H1": {
+   "szavak": 85,
+   "csaladok": 79,
+   "iranyok": {
+    "irregular": 41,
+    "regular": 44
+   }
+  },
+  "H2": {
+   "szavak": 45,
+   "csaladok": 45,
+   "iranyok": {
+    "back": 22,
+    "front": 23
+   }
+  },
+  "H3": {
+   "szavak": 193,
+   "csaladok": 193,
+   "iranyok": {
+    "rounded": 96,
+    "unrounded": 97
+   }
+  },
+  "T1": {
+   "szavak": 195,
+   "csaladok": 183,
+   "iranyok": {
+    "irregular": 99,
+    "regular": 96
+   }
+  },
+  "T2": {
+   "szavak": 75,
+   "csaladok": 66,
+   "iranyok": {
+    "irregular": 38,
+    "regular": 37
+   }
+  },
+  "T3": {
+   "szavak": 85,
+   "csaladok": 81,
+   "iranyok": {
+    "irregular": 42,
+    "regular": 43
+   }
+  },
+  "T4": {
+   "szavak": 131,
+   "csaladok": 107,
+   "iranyok": {
+    "irregular": 65,
+    "regular": 66
+   }
+  }
+ },
+ "mezok_elhagyva": [
+  "hayes"
+ ],
+ "osztalyvalasztas": {
+  "szabaly": "a fő számba az osztály kerül, amelyen legalább egy modell 97% alatt marad (terv 7.3); tételt modellhiba alapján nem választunk (7.4)",
+  "proba_modellek": [
+   "qwen4-35b-a3b-hu-l1lpf",
+   "qwen4-35b-a3b-fp8",
+   "qwen36",
+   "qwen38-flash-next-nvfp4"
+  ],
+  "osztalyonkenti_minimum": {
+   "B1": 88.9,
+   "H1": 92.4,
+   "H2": 91.1,
+   "H3": 83.4,
+   "T1": 93.1,
+   "T2": 93.3,
+   "T3": 89.4,
+   "T4": 87.8
+  },
+  "telitett_kontroll": [],
+  "kiesett_osztaly": {
+   "T5": "a hunspell minden hibás alakot elfogad (F1)"
+  }
+ },
+ "zajpadlo": {
+  "modell": "qwen36 (spark-alpha, c 1)",
+  "futasok": [
+   "2026-12-10-qwen36-alpha",
+   "2026-12-10-qwen36-alpha-ismetles"
+  ],
+  "helyesseg": [
+   93.6,
+   93.6
+  ],
+  "elojelvaltas": 0,
+  "bitre_azonos_szoveg": "4116/4144",
+  "max_elteres_nat": 5.27
+ }
+}

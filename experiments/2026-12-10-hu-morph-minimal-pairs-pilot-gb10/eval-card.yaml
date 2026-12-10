@@ -1,0 +1,172 @@
+id: hu-morph-minimal-pairs-pilot-gb10
+version: "1.0"
+date: "2026-12-10"
+title: "Hungarian morphology minimal pairs v1.0: the pilot that fixed the suite, on four 35B-class models"
+question: >-
+  Does a log-probability minimal-pair test on real Hungarian words separate the models we serve, which of its nine
+  planned classes carry signal, and how far apart are Qwen4-35B-A3B (base and Hungarian LoRA), Qwen3.6-35B-A3B and
+  Qwen3.8-Flash-Next on the inflected forms that break the regular rule?
+
+task:
+  type: language-competence
+  document_types: [carrier-sentence]
+  language: [hu]
+  output_format: none (prompt log-probabilities of two sentences per pair)
+
+dataset:
+  name: "hu-morph-minimal-pairs v1.0 (evals/hu-morph-minimal-pairs/items/pairs-v1.0.jsonl, fingerprint 269b8d22415b6623)"
+  size:
+    words: 989
+    sentence_pairs: 1970
+    word_families: 934
+    classes: 8
+    candidate_words_reviewed: 1036
+    reviewed_form_pairs: 1271
+  access: public
+  ground_truth: >-
+    Correct forms from UniMorph hun (from English Wiktionary), kept only where UniMorph lists one form, hunspell hu_HU
+    accepts the correct and rejects the wrong form, Hungarian Wikipedia uses the correct form at least 50 times as
+    often, and (dative classes) the Hayes & Londe 2006 web counts agree. Then a blind review by one native speaker
+    (forms in random order, correct form not shown): agreement 95.8 %; a form pair stays only if the reviewer chose the
+    correct form. The wrong forms are rule-generated over-regularisations.
+  notes: >-
+    Items CC BY-SA 4.0 (adapted from UniMorph). The pilot runs scored the 2 072-pair candidate file and the review
+    exclusions were applied at scoring; the records are published remapped to v1.0 pair indices, and every number
+    here is scored on v1.0.
+
+systems:
+  - label: Qwen4_base
+    role: baseline
+    model: Qwen/Qwen4-35B-A3B-FP8
+    quantisation: FP8
+    engine: "vllm/vllm-openai:qwen4 (day-0 image), FP8 KV cache, release-day serving script"
+    hardware: "DGX Spark GB10"
+    sampling: { scoring: "prompt_logprobs, no generation, one request at a time" }
+  - label: Qwen4_huLoRA
+    role: candidate
+    model: k3dani/Qwen4-35B-A3B-hu-FP8 (Hungarian LoRA + lm_head fix, merged FP8 checkpoint)
+    quantisation: FP8
+    engine: "same as Qwen4_base"
+    hardware: "DGX Spark GB10"
+  - label: Qwen3_6
+    role: reference
+    model: Qwen/Qwen3.6-35B-A3B-FP8
+    quantisation: FP8
+    engine: "vLLM 0.19.1rc1.dev328+g18013df6a, production serving profile"
+    hardware: "DGX Spark GB10"
+    notes: "Run twice on the same server (noise floor), and a third time with the padded v1.0 runner."
+  - label: Flash_Next
+    role: reference
+    model: RadixArk/Qwen3.8-Flash-Next-NVFP4 @ 7b71922
+    quantisation: NVFP4
+    engine: "vLLM 0.29.0 (qwen38-flash-dgx:v029-5be6637)"
+    hardware: "DGX Spark GB10"
+
+prompt_version: "no prompt: each sentence is scored as plain text; pilot runs as text prompts, v1.0 runner pads both sentences of a pair to equal token length"
+
+metrics:
+  - name: helyesseg
+    definition: >-
+      Minimal-pair accuracy. A pair is won if the summed log-probability from the first differing token to the end of
+      the sentence is higher for the correct sentence (ties half). Word = share of its pairs won; class = mean of
+      words; headline = unweighted mean of the 8 classes. 95 % CI: bootstrap over word families within class, 4 000
+      resamples, seed 20261210, shared across runs (paired differences).
+    primary: true
+    preregistered: "full"
+  - name: helyesseg_by_direction
+    definition: "Class score split by whether the irregular or the regular form is correct; a model that always regularises gets about 50 % per class."
+    preregistered: "full"
+  - name: prefix_noise
+    definition: "Pairs whose shared prefix gets different log-probabilities in the two requests by more than 0.01 nat (should be 0 at one request at a time)."
+    preregistered: "post-hoc"
+  - name: repeat_agreement
+    definition: "Same model, same server, second run: headline difference, pairs whose decision flips, bit-identical sentence scores."
+    preregistered: "full"
+
+decision_rule: >-
+  Fixed before the pilot: a class enters the headline if at least one pilot model scores below 97 % on it; a class
+  where every model is at or above 97 % becomes a control reported outside the headline. No item is dropped because a
+  model got it wrong. Classes whose filter cannot work are dropped before any model run.
+
+results:
+  helyesseg:
+    Qwen4_huLoRA: { score: 94.2, ci95: [93.0, 95.3] }
+    Qwen3_6:      { score: 93.6, ci95: [92.1, 95.0] }
+    Flash_Next:   { score: 91.7, ci95: [90.2, 93.0] }
+    Qwen4_base:   { score: 90.6, ci95: [89.0, 92.1] }
+  paired_differences_pp:
+    Qwen4_huLoRA_minus_Qwen4_base: { diff: 3.6, ci95: [2.2, 5.1] }
+    Qwen4_huLoRA_minus_Qwen3_6:    { diff: 0.6, ci95: [-0.9, 2.2] }
+    Qwen4_huLoRA_minus_Flash_Next: { diff: 2.5, ci95: [1.0, 4.1] }
+    Qwen4_base_minus_Qwen3_6:      { diff: -3.0, ci95: [-4.7, -1.2] }
+    Qwen4_base_minus_Flash_Next:   { diff: -1.1, ci95: [-3.0, 0.8] }
+    Qwen3_6_minus_Flash_Next:      { diff: 1.9, ci95: [0.1, 3.6] }
+  helyesseg_by_class:
+    #       Qwen4_huLoRA, Qwen4_base, Qwen3_6, Flash_Next
+    B1: [92.5, 88.9, 93.1, 90.3]
+    H1: [97.6, 93.5, 93.5, 92.4]
+    H2: [98.9, 91.1, 92.2, 96.7]
+    H3: [91.5, 87.6, 91.5, 83.4]
+    T1: [94.9, 93.1, 95.1, 96.4]
+    T2: [95.3, 93.3, 96.7, 94.7]
+    T3: [93.5, 89.4, 93.5, 91.8]
+    T4: [89.3, 87.8, 93.1, 87.8]
+  class_selection:
+    lowest_score_per_class: { B1: 88.9, H1: 92.4, H2: 91.1, H3: 83.4, T1: 93.1, T2: 93.3, T3: 89.4, T4: 87.8 }
+    kept_in_headline: [B1, H1, H2, H3, T1, T2, T3, T4]
+    controls: []
+    dropped_before_runs: { T5: "hunspell accepts nearly every wrong v-stem form, so the filter cannot work" }
+  notable_directions:
+    H3_rounded_hoz: { Qwen4_huLoRA: 88.5, Qwen4_base: 83.3, Qwen3_6: 88.0, Flash_Next: 69.8 }
+    H3_unrounded_hez: { Qwen4_huLoRA: 94.3, Qwen4_base: 91.8, Qwen3_6: 94.8, Flash_Next: 96.9 }
+    T4_irregular: { Qwen4_huLoRA: 83.8, Qwen4_base: 84.6, Qwen3_6: 90.8, Flash_Next: 86.2 }
+  noise:
+    prefix_noise_pairs: { Qwen4_huLoRA: 63, Qwen4_base: 60, Qwen3_6: 58, Flash_Next: 57, of: 1970, max_nat: 2.13 }
+    median_abs_pair_margin_nat: { Qwen4_huLoRA: 5.06, Qwen4_base: 6.97, Qwen3_6: 5.23, Flash_Next: 6.08 }
+    Qwen3_6_repeat: { headline: [93.6, 93.6], decision_flips: 0, bit_identical_sentences: "3912/3940" }
+    Qwen3_6_padded_rerun: { headline: 93.6, prefix_noise_pairs: 0, identical_pair_margins: "1899/1970", decision_flips: 1 }
+
+verdict: >-
+  The suite is fixed as v1.0 with all eight classes in the headline (none saturated; lowest class minimum 83.4 % on
+  H3). It is meant as the second Hungarian-competence check next to hu-vowel-harmony-wug: the wug test rewards the
+  rule, this suite its exceptions. On the models it confirms the Qwen4 base model's Hungarian regression (-3.0 points against Qwen3.6) and
+  the Hungarian LoRA's repair (+3.6 against the base, level with Qwen3.6); no serving decision was taken on this
+  result alone.
+
+reproducibility:
+  level: R1
+  code: published
+  data: public
+  results: full
+  runs_per_variant: 1
+  not_published: >-
+    The source files the generator reads (UniMorph hun, the Wikipedia form counts, the Hayes web counts) are not
+    copied here: UniMorph and the Hayes counts are public, the Wikipedia counts are rebuilt by tools/count_forms.py
+    from the 2023-11-01 dump. The reviewer's free-text comments and identity are left out; the answers are in
+    items/review-v1.0.tsv.
+  verified_by: >-
+    evals/hu-morph-minimal-pairs/tools/score_pairs.py on the published runs (runs/*/logprob.jsonl.gz) reproduces the
+    accuracy, CI, class, direction, paired-difference and prefix-noise numbers on this card (checked 2026-12-10);
+    its tools/apply_review.py on the generator's candidate file and items/review-v1.0.tsv reproduces the item file
+    byte for byte.
+
+limitations:
+  - "One run per model (Qwen3.6 twice); one engine build per model, one GB10 each; the pilot runs used text prompts without equal-length padding (prefix noise about 3 % of pairs, no decision flips in the repeat)."
+  - "Recognition, not production: a won pair says the model prefers the correct sentence, not that it writes the form."
+  - "Ground truth is a consensus of UniMorph, hunspell, Wikipedia usage and one native-speaker reviewer, not a grammar; one reviewer, one session."
+  - "H2 has 45 words; its class CIs are up to +-7 points and it carries an eighth of the headline."
+  - "The CI covers item sampling only, not numerical noise; the noise floor was measured on one model."
+  - "Class selection used the same four models that are reported here; the selection rule was fixed before the runs and no class was dropped, so the headline is not tuned to them."
+  - "Words, forms and source sentences are in any web-scale pretraining corpus by design; the carrier sentences are new."
+
+related:
+  experiments:
+    - "2026-12-08-qwen4-hu-lora-release-gb10"
+  evals:
+    - "hu-morph-minimal-pairs"
+    - "hu-vowel-harmony-wug"
+  references:
+    - "Warstadt, A. et al. (2020). BLiMP: The Benchmark of Linguistic Minimal Pairs for English. TACL 8."
+    - "Kirov, C. et al. (2018). UniMorph 2.0: Universal Morphology. LREC 2018."
+    - "Batsuren, K. et al. (2022). UniMorph 4.0: Universal Morphology. LREC 2022."
+    - "Hayes, B. & Londe, Z. C. (2006). Stochastic phonological knowledge: the case of Hungarian vowel harmony. Phonology 23(1)."

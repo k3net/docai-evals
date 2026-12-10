@@ -1,0 +1,130 @@
+{
+ "hl06_wug_category": {
+  "source": "Hayes & Londe 2006, Table III (wug test, pooled by stem type; backness index = back/(back+front))",
+  "B": 0.988,
+  "Bi": 0.953,
+  "Be:": 0.376,
+  "BE": 0.071,
+  "BNi": 0.287,
+  "BNe:": 0.073,
+  "BNE": 0.015,
+  "N": 0.063,
+  "NN": 0.0,
+  "F": 0.006
+ },
+ "hl06_lexicon_category": {
+  "source": "Hayes & Londe 2006, Table I (Google survey of the lexicon, type frequency)",
+  "B": 0.999,
+  "BN": 0.831,
+  "Bi": 0.989,
+  "Bi:": 0.98,
+  "Be:": 0.845,
+  "BE": 0.104,
+  "BNN": 0.206,
+  "BNi": 0.223,
+  "BNi:": 0.358,
+  "BNe:": 0.421,
+  "BNE": 0.0,
+  "N": 0.078,
+  "NN": 0.002,
+  "F": 0.0
+ },
+ "hl06_effects": {
+  "source": "Hayes & Londe 2006, sec. 4.2: all adjacent comparisons significant in the wug test",
+  "height": [
+   [
+    "Bi",
+    "Be:"
+   ],
+   [
+    "Be:",
+    "BE"
+   ],
+   [
+    "BNi",
+    "BNe:"
+   ],
+   [
+    "BNe:",
+    "BNE"
+   ]
+  ],
+  "count": [
+   [
+    "Bi",
+    "BNi"
+   ],
+   [
+    "Be:",
+    "BNe:"
+   ],
+   [
+    "BE",
+    "BNE"
+   ]
+  ]
+ },
+ "bf16_domain_effect": {
+  "source": "Biró & Füredi 2016, OCP 13, slide 15 (McNemar, matched pairs; old Hungarian (oldH) vs new foreign (newF) frame)",
+  "overall": "n.s. (Exp1 p=.635, Exp2 p=.097)",
+  "personal_name": "oldH < newF (Exp1 p=.0011, Exp2 p=.024)",
+  "artefact": "oldH > newF (Exp1 p=.013, Exp2 p=.0016)",
+  "natural_object": "oldH > newF (Exp1 p=.0006, Exp2 p=.058)",
+  "human": "n.s.",
+  "animal": "n.s.",
+  "plant": "n.s.",
+  "weather": "n.s.",
+  "expected_sign": {
+   "personal_name": -1,
+   "artefact": 1,
+   "natural_object": 1
+  }
+ },
+ "bf16_connotation": {
+  "source": "Biró & Füredi 2016, slide 18",
+  "weather": "negative weather events more often back than positive (newF p=.046, oldH p=.0005)"
+ },
+ "bf16_hadel_exp1": {
+  "source": "Biró & Füredi 2016, slide 16",
+  "overall": [
+   1360,
+   3072
+  ],
+  "personal_name": [
+   187,
+   433
+  ],
+  "oldH_personal_name": [
+   87,
+   217
+  ],
+  "newF_personal_name": [
+   100,
+   216
+  ],
+  "artefact": [
+   161,
+   440
+  ],
+  "oldH_artefact": [
+   89,
+   225
+  ],
+  "newF_artefact": [
+   72,
+   215
+  ],
+  "weather": [
+   217,
+   445
+  ],
+  "oldH_weather": [
+   96,
+   224
+  ],
+  "newF_weather": [
+   121,
+   221
+  ]
+ }
+}

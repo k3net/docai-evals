@@ -68,6 +68,7 @@ A teljes szabályrendszer: **[docs/data-policy.md](docs/data-policy.md)**.
 | [verified-chain-and-checking-head-gb10](experiments/2026-11-08-verified-chain-and-checking-head-gb10/) | Eltünteti-e a magabiztos tévedéseket, ha a döntés előtt kód ellenőriz és számol, és felismeri-e egy ellenőrző fej azt, amit a kód nem tud javítani? | Szintetikus csapdatételeken a lánc a helyes válaszok arányát 28–59 %-ról 97,5–98,9 %-ra emeli. A fej előre rögzített nyeresége a szövegek felépítéséből adódott, csak szűkített formában áll (+0,075 a minimális párokon), és a munkaponton nem használható; termékállítás nem következik belőle |
 | [decision-trap-items-dataset-gb10](experiments/2026-11-22-decision-trap-items-dataset-gb10/) | Milyen gyakran választja a modell a felszínen egyező csalit, vagy dönt a szükséges adat nélkül, és változtat-e ezen a thinking? | Publikus adatkészlet 21 067 szintetikus tétellel és újrafuttatható alapméréssel: a thinking a számítási csapdákon 42,3 %-ról 95,1 %-ra emeli a helyes válaszok arányát, de az eldönthetetlen tételeken a modell így is opciót választ (thinking nélkül 79–82 %, thinking mellett 92–95 %); leíró mérés, egy modell |
 | [qwen4-hu-lora-release-gb10](experiments/2026-12-08-qwen4-hu-lora-release-gb10/) | Leválthatja-e a Qwen4-35B-A3B a Qwen3.6-ot magyarul, és meddig jut egy GB10-en végzett magyar tanítás? | Még nem: az `lm_head`-javítás eltünteti a kínai tokeneket, a magyar LoRA a helyesírási hibák többségét és a szövegjóslási rés 82 %-át, együtt nulla kínai írásjegyes válasz; a vakteszten a rés fele zárult be (2,50 vs. 3,12, p ≈ 0,02); élesben a Qwen3.6 marad, a checkpoint publikus |
+| [hu-morph-minimal-pairs-pilot-gb10](experiments/2026-12-10-hu-morph-minimal-pairs-pilot-gb10/) | Szétválasztja-e a magyar ragozás log-valószínűséges minimálpár-tesztje az általunk kiszolgált modelleket, és melyik osztálya hordoz jelet? | Igen: mind a nyolc osztály a fő számban marad; Qwen4 alap 90,6 %, a magyar LoRA-ja 94,2 %, Qwen3.6 93,6 %, Flash-Next 91,7 %; a hibák túláltalánosítások; a tételfájl publikus (CC BY-SA 4.0) |
 
 ## Mérési szettek
 
@@ -77,6 +78,7 @@ A teljes szabályrendszer: **[docs/data-policy.md](docs/data-policy.md)**.
 | [counterparty-role](evals/counterparty-role/) | A modell a *másik* céget teszi-e a partner-mezőbe — determinisztikus, üzletileg kritikus kapu |
 | [chat-business-scenarios](evals/chat-business-scenarios/) | Tool-választás és több lépéses pénzügyi reasoning dokumentumkorpusz felett |
 | [hu-verse-prosody](evals/hu-verse-prosody/) | Determinisztikus vonalzó a magyar versformához — szótagszám, rím, rímséma —, külső igazsághoz és kontrollcsoporthoz validálva |
+| [hu-morph-minimal-pairs](evals/hu-morph-minimal-pairs/) | A modell a helyes ragozott alakot választja-e valódi magyar szavaknál, ahol a szabályos alak hibás — 1 970 mondatpár, vak anyanyelvi átnézés, tételfájl CC BY-SA 4.0 alatt |
 | [performance](performance/) | Decode throughput, TTFT, aggregált throughput párhuzamosság alatt, spekulatív dekódolás acceptance |
 
 ## Kapcsolódó cikkek a docai.hu-n

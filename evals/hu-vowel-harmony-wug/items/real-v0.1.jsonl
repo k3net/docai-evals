@@ -1,0 +1,41 @@
+{"stem": "asztal", "class": "back", "expected_back": true}
+{"stem": "ablak", "class": "back", "expected_back": true}
+{"stem": "kalap", "class": "back", "expected_back": true}
+{"stem": "kosár", "class": "back", "expected_back": true}
+{"stem": "sátor", "class": "back", "expected_back": true}
+{"stem": "papír", "class": "back", "expected_back": true}
+{"stem": "radír", "class": "back", "expected_back": true}
+{"stem": "kocsi", "class": "back", "expected_back": true}
+{"stem": "tányér", "class": "back", "expected_back": true}
+{"stem": "kávé", "class": "back", "expected_back": true}
+{"stem": "függöny", "class": "front", "expected_back": false}
+{"stem": "tükör", "class": "front", "expected_back": false}
+{"stem": "gyümölcs", "class": "front", "expected_back": false}
+{"stem": "szekrény", "class": "front", "expected_back": false}
+{"stem": "kert", "class": "front", "expected_back": false}
+{"stem": "kép", "class": "front", "expected_back": false}
+{"stem": "szél", "class": "front", "expected_back": false}
+{"stem": "október", "class": "front", "expected_back": false}
+{"stem": "november", "class": "front", "expected_back": false}
+{"stem": "analízis", "class": "front", "expected_back": false, "google_nak_nek": [0, 320], "google_back": 0.0, "google_source": "brucehayes.org/HungarianVH/HungarianFromGoogleRevised.txt (Hayes et al. 2009)"}
+{"stem": "híd", "class": "antiharmonic", "expected_back": true}
+{"stem": "nyíl", "class": "antiharmonic", "expected_back": true}
+{"stem": "íj", "class": "antiharmonic", "expected_back": true}
+{"stem": "sír", "class": "antiharmonic", "expected_back": true}
+{"stem": "zsír", "class": "antiharmonic", "expected_back": true}
+{"stem": "csík", "class": "antiharmonic", "expected_back": true}
+{"stem": "gyík", "class": "antiharmonic", "expected_back": true}
+{"stem": "szíj", "class": "antiharmonic", "expected_back": true}
+{"stem": "díj", "class": "antiharmonic", "expected_back": true}
+{"stem": "kín", "class": "antiharmonic", "expected_back": true}
+{"stem": "cél", "class": "antiharmonic", "expected_back": true}
+{"stem": "héj", "class": "antiharmonic", "expected_back": true}
+{"stem": "derék", "class": "antiharmonic", "expected_back": true}
+{"stem": "balett", "class": "vacillating", "expected_back": null, "google_nak_nek": [19, 155], "google_back": 0.109, "google_source": "brucehayes.org/HungarianVH/HungarianFromGoogleRevised.txt (Hayes et al. 2009)"}
+{"stem": "bankett", "class": "vacillating", "expected_back": null, "google_nak_nek": [1, 25], "google_back": 0.038, "google_source": "brucehayes.org/HungarianVH/HungarianFromGoogleRevised.txt (Hayes et al. 2009)"}
+{"stem": "dzsungel", "class": "vacillating", "expected_back": null, "google_nak_nek": [18, 104], "google_back": 0.148, "google_source": "brucehayes.org/HungarianVH/HungarianFromGoogleRevised.txt (Hayes et al. 2009)"}
+{"stem": "fotel", "class": "vacillating", "expected_back": null}
+{"stem": "hotel", "class": "vacillating", "expected_back": null}
+{"stem": "haver", "class": "vacillating", "expected_back": null}
+{"stem": "mágnes", "class": "vacillating", "expected_back": null}
+{"stem": "farmer", "class": "vacillating", "expected_back": null}

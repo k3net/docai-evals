@@ -1,0 +1,10 @@
+{"id": "farmer-jeans-dat-1", "stem": "farmer", "meaning": "jeans", "case": "dat", "text": "Ennek a farmer{SUF} már egészen kifakult a színe.", "expected_back": null}
+{"id": "farmer-jeans-dat-2", "stem": "farmer", "meaning": "jeans", "case": "dat", "text": "A farmer{SUF} kiszakadt a térde, ezért újat vettem.", "expected_back": null}
+{"id": "farmer-jeans-ins-1", "stem": "farmer", "meaning": "jeans", "case": "ins", "text": "Az új ingemet a kék farmer{SUF} vettem fel.", "expected_back": null}
+{"id": "farmer-jeans-ins-2", "stem": "farmer", "meaning": "jeans", "case": "ins", "text": "A fehér cipőt a sötét farmer{SUF} szoktam hordani.", "expected_back": null}
+{"id": "farmer-person-dat-1", "stem": "farmer", "meaning": "person", "case": "dat", "text": "Ennek a farmer{SUF} száz hektár földje van a falu határában.", "expected_back": null}
+{"id": "farmer-person-dat-2", "stem": "farmer", "meaning": "person", "case": "dat", "text": "A polgármester levelet küldött a szomszéd farmer{SUF}.", "expected_back": null}
+{"id": "farmer-person-ins-1", "stem": "farmer", "meaning": "person", "case": "ins", "text": "A búzát a szomszéd farmer{SUF} arattuk le.", "expected_back": null}
+{"id": "farmer-person-ins-2", "stem": "farmer", "meaning": "person", "case": "ins", "text": "A polgármester a helyi farmer{SUF} tárgyalt a földekről.", "expected_back": null}
+{"id": "tejfol-ins", "stem": "tejföl", "meaning": "food", "case": "ins", "text": "A lángost tejföl{SUF} eszem.", "expected_back": false}
+{"id": "langos-ins", "stem": "lángos", "meaning": "food", "case": "ins", "text": "A tejfölt lángos{SUF} eszem.", "expected_back": true}

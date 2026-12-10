@@ -12,6 +12,14 @@ appropriate credit.
 
 Copyright (c) 2026 K3Net Kft. (<https://k3.hu>) — DocAI (<https://docai.hu>).
 
+### Exception: ShareAlike item files
+
+The item files of [evals/hu-morph-minimal-pairs/items/](evals/hu-morph-minimal-pairs/items/) are
+adapted from UniMorph `hun` (from English Wiktionary, CC BY-SA 3.0) and are therefore licensed under
+**CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>), not CC BY 4.0. Their licence and
+the attribution of their sources are in
+[evals/hu-morph-minimal-pairs/items/LICENSE.md](evals/hu-morph-minimal-pairs/items/LICENSE.md).
+
 ## How to attribute
 
 > Source: **DocAI Evals** — DocAI by K3Net Kft., <https://docai.hu> — licensed under CC BY 4.0.

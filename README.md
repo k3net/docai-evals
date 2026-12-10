@@ -83,15 +83,17 @@ docai-evals/
 | [verified-chain-and-checking-head-gb10](experiments/2026-11-08-verified-chain-and-checking-head-gb10/) | Can code that verifies and computes before the decision remove confident mistakes, and does a checking head catch what the code cannot? | On synthetic trap items the chain lifts correct answers from 28–59 % to 97.5–98.9 %; the head's pre-registered gain was a text-construction artefact, survives only in a narrowed form (+0.075 on minimal pairs) and is not usable at the operating point; no product claim follows | R2 |
 | [decision-trap-items-dataset-gb10](experiments/2026-11-22-decision-trap-items-dataset-gb10/) | How often does the model pick a surface-matching decoy or decide without the needed data, and does thinking change either? | A public dataset of 21,067 synthetic items with a re-runnable baseline: thinking lifts calculation traps from 42.3 % to 95.1 % correct, but on undecidable items the model still picks an option (79–82 % without thinking, 92–95 % with it); descriptive, one model | R1 |
 | [qwen4-hu-lora-release-gb10](experiments/2026-12-08-qwen4-hu-lora-release-gb10/) | Can Qwen4-35B-A3B replace Qwen3.6 for Hungarian, and how far does Hungarian training on one GB10 get? | Not yet: an `lm_head` fix removes the Chinese tokens, a Hungarian LoRA removes most misspellings and 82 % of the text-prediction gap, together zero Han answers; the blind writing test closed half the gap (2.50 vs. 3.12, p ≈ 0.02); production stays on Qwen3.6, the checkpoint is published | R3 |
+| [hu-morph-minimal-pairs-pilot-gb10](experiments/2026-12-10-hu-morph-minimal-pairs-pilot-gb10/) | Does a log-probability minimal-pair test of Hungarian inflection separate the models we serve, and which classes carry signal? | Yes: all eight classes stay in the headline; Qwen4 base 90.6 %, its Hungarian LoRA 94.2 %, Qwen3.6 93.6 %, Flash-Next 91.7 %; the errors are over-regularisation; items published (CC BY-SA 4.0) | **R1** |
 
 `R1/R2/R3` are reproducibility levels — see **[docs/reproducibility.md](docs/reproducibility.md)**.
-Five entries are **R1**, all because their corpus is one we are allowed to publish: the verse
+Six entries are **R1**, all because their corpus is one we are allowed to publish: the verse
 experiment runs on public-domain poetry, where-knowledge-lives on a purpose-built set of factual
 questions that ships in the repository, cjk-damping on a synthetic trap corpus (the customer traces
 behind its risk numbers stay private), decision-lora-where-to-train on a synthetic dataset and
 public benchmarks, whose rows it ships as hashed references, and general-decision-lora-negative on
 public and synthetic training data and the earlier rounds' held-out tests (its per-item read-outs are
-published by hash only). Everything else here measures customer documents.
+published by hash only), and hu-morph-minimal-pairs on its own item file, built from UniMorph and
+published with every run record. Everything else here measures customer documents.
 
 For where-knowledge-lives, CI re-runs the reproduction on every push
 ([`.github/workflows/reproduce.yml`](.github/workflows/reproduce.yml)): it rebuilds the prompts from
@@ -107,6 +109,7 @@ forward passes — are listed as skipped rather than quietly dropped.
 | [counterparty-role](evals/counterparty-role/) | Whether the model puts the *other* company in the partner slot — a deterministic, business-critical gate |
 | [chat-business-scenarios](evals/chat-business-scenarios/) | Tool selection and multi-step financial reasoning over a document corpus |
 | [hu-verse-prosody](evals/hu-verse-prosody/) | A deterministic ruler for Hungarian verse form — syllable count, rhyme, scheme — validated against external truth and a control group |
+| [hu-morph-minimal-pairs](evals/hu-morph-minimal-pairs/) | Whether a model prefers the correct inflected form of real Hungarian words where the regular rule gives the wrong one — 1 970 sentence pairs, blind native-speaker review, items CC BY-SA 4.0 |
 | [performance](performance/) | Decode throughput, TTFT, aggregate throughput under concurrency, speculative-decoding acceptance |
 
 ## Related write-ups on docai.hu
