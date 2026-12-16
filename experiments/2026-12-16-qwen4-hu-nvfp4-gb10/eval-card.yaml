@@ -1,0 +1,200 @@
+id: qwen4-hu-nvfp4-gb10
+version: "1.0"
+date: "2026-12-16"
+title: "Hungarian Qwen4-35B-A3B in NVFP4: experts-only quantization calibrated on Hungarian text, and an MTP module inherited from the template (the released checkpoint)"
+question: >-
+  Can the Hungarian Qwen4-35B-A3B fine-tune (v2, FP8) be quantized to NVFP4 on one GB10 without losing its Hungarian
+  writing quality, does a Hungarian calibration set help compared with data-free scaling, and where does the speed of
+  four-bit weights go on Hungarian text?
+
+task:
+  type: style-transfer            # quantization of a Hungarian fine-tune; the closest schema value. Endpoints: bits per character on three corpora, blind writing score, plus KIE / tool / legal / morphology gates and decode speed
+  document_types: [business-letter, explanation, summary, rewrite, legal-question, invoice]
+  language: [hu, en]
+  output_format: free text; strict JSON for invoice extraction; tool calls
+
+dataset:
+  name: "300 Hungarian writing tasks; bits-per-character corpora (hu 150, en 150, business/legal 514); hu-knowledge-hallucination; hu-morph-minimal-pairs; hu-invoice-kie 50; tool gate 84 + 24"
+  size:
+    automatic_writing_tasks: 300
+    bpc_documents_hu: 150
+    bpc_documents_en: 150
+    bpc_documents_business_legal: 514
+    legal_and_rag_answers_per_arm: 3088
+    control_law_questions: 50
+    morphology_words: 989
+    invoices: 50
+    tool_gate_items: 108
+    calibration_samples: 193
+    calibration_tokens: 266781
+  access: private                 # mixed: hu-knowledge-hallucination and hu-morph-minimal-pairs are public; writing tasks held out; invoices internal; calibration drawn from public sources
+  ground_truth: >-
+    Blind writing score: 12 LLM judges, 25 tasks each, model identities hidden and answer order shuffled per task,
+    one fixed guide and seed shared with the previous round. Bits per character: teacher forcing, deterministic.
+    Legal eval: the suite's own code scoring plus an LLM judge round, as described in the suite. Morphology: the
+    suite's log-probability scorer. KIE: the internal invoice scorer described in evals/hu-invoice-kie.
+  notes: >-
+    The calibration set was built only from public sources (Hungarian and English Wikipedia, EUR-Lex, TED, Hungarian
+    laws and tool examples from k3dani/hu-qwen4-lora-open-subset) and excludes every article of the bits-per-character
+    corpora by page id and a text probe. 45 % of the business/legal corpus is legislation, so a calibration set rich in
+    laws is closer to it than to the other two corpora.
+
+systems:
+  - label: FP8
+    role: baseline
+    model: k3dani/Qwen4-35B-A3B-hu-FP8 (v2)
+    quantisation: FP8
+    engine: "vllm/vllm-openai:qwen4 (vLLM 0.1.dev26393+gf247de72b), FP8 KV cache, MTP 1 draft token (original 4d35041 MTP), prefix caching"
+    hardware: "DGX Spark GB10"
+    sampling: { writing_tasks: "thinking on, temperature 0.6, top_p 0.95, top_k 20, max 32,768 tokens" }
+  - label: RadixArk-experts
+    role: control
+    model: "v2 non-expert weights + the routed experts of RadixArk/Qwen4-35B-A3B-NVFP4 (b5e5f103), which are quantized from the untuned base"
+    quantisation: NVFP4 (routed experts) + FP8 / BF16
+    notes: "Shows what an off-the-shelf experts-only NVFP4 does to the fine-tune; its experts are not Hungarian-tuned."
+  - label: RTN
+    role: control
+    model: "v2, routed experts rounded to NVFP4 from FP8 (ModelOpt max calibration, weights data-free)"
+    quantisation: NVFP4 (routed experts)
+  - label: MSE
+    role: control
+    model: "v2, routed experts NVFP4 with a data-free MSE scale search"
+    quantisation: NVFP4 (routed experts)
+  - label: LH-hu
+    role: control
+    model: "v2, routed experts NVFP4, ModelOpt local-Hessian scale search on a Hungarian-only set (laws 40 %, Wikipedia 30 %, tool examples 30 %; 168 samples, 265,021 tokens); two draws"
+    quantisation: NVFP4 (routed experts)
+  - label: NVFP4
+    role: candidate
+    model: k3dani/Qwen4-35B-A3B-hu-NVFP4
+    quantisation: NVFP4 (routed experts) + FP8 n-gram table + BF16 rest
+    engine: "same image, --moe-backend marlin (W4A16), MTP 1 draft token (original MTP, its experts in BF16)"
+    hardware: "DGX Spark GB10"
+    notes: >-
+      Local-Hessian scale search on a mixed set: Hungarian Wikipedia 19.8 %, EUR-Lex hu 15.0 %, TED hu 14.9 %, laws
+      15.4 %, tool examples 15.0 %, English Wikipedia 20.0 % (193 samples, 266,781 tokens, max 2,048 tokens each).
+      ModelOpt 0.49, experts-only recipe, from the v2 FP8 weights (not BF16); 59 minutes on one GB10. Attention,
+      Gated DeltaNet, shared experts, norms, embeddings and lm_head byte-identical to v2.
+  - label: NVFP4-s4
+    role: control
+    model: "same recipe with a reweighted set: laws 5 %, EUR-Lex 10 %, TED 10 %, plus 20 % everyday business text"
+    quantisation: NVFP4 (routed experts)
+    notes: "A second calibration variant aimed at everyday business language; not released."
+
+metrics:
+  - name: bits_per_character
+    definition: "Total negative log-likelihood in bits over the corpus divided by its character count, reported as relative loss against the FP8 model; teacher forcing, deterministic (two launches bit-identical)."
+    primary: true
+  - name: blind_writing_score
+    definition: "Mean 1-5 score over 300 tasks, 12 blind LLM judges; arm differences by a paired permutation test over tasks. Content error = an invented or wrong fact flagged by the judge."
+    primary: true
+  - name: decode_tokens_per_s
+    definition: "Decode throughput on Hungarian prompts, one request and total over eight concurrent requests, cold prefix cache."
+    primary: true
+  - name: mtp_acceptance
+    definition: "Mean accepted tokens per verification step with one speculative token (1.0 to 2.0)."
+  - name: legal_closed_book_wrong_rate
+    definition: "Share of wrong answers on the control laws of hu-knowledge-hallucination, closed-book, thinking off and on."
+  - name: kie_score
+    definition: "Invoice extraction score on 50 invoices x 3 runs, with the number of items whose output changes across runs."
+  - name: morphology_accuracy
+    definition: "Word-level accuracy on hu-morph-minimal-pairs (989 words)."
+
+decision_rule: >-
+  Release the NVFP4 build if it shows no significant difference from the FP8 model on the blind writing test and
+  passes the gates fixed for the v2 round on 2026-12-09: KIE at least 95.5, no truncated answer, no Han answer, and on
+  the control laws of hu-knowledge-hallucination, closed-book, at most 55.3 % wrong. No numeric margin on the blind
+  score was registered.
+
+results:
+  bits_per_character_loss_vs_fp8:
+    reference_fp8: { hu: 0.84839, business_legal: 0.68010, en: 0.66271 }
+    hu:              { RadixArk_experts: "+0.29%", RTN: "+0.49%", MSE: "+0.41%", LH_hu: "+0.37% / +0.38%", NVFP4: "+0.37%" }
+    business_legal:  { RadixArk_experts: "+0.46%", RTN: "+0.55%", MSE: "+0.54%", LH_hu: "+0.34% / +0.36%", NVFP4: "+0.36%" }
+    en:              { RadixArk_experts: "+0.25%", RTN: "+0.34%", MSE: "+0.26%", LH_hu: "+0.31% / +0.32%", NVFP4: "+0.26%" }
+    native_w4a4_flashinfer_hu: "+0.98% (LH-hu weights, instead of Marlin W4A16)"
+  blind_writing_300_tasks:
+    mean_score:      { FP8: 3.230, NVFP4: 3.183 }
+    content_errors:  { FP8: 54, NVFP4: 54 }
+    NVFP4_vs_FP8:    { difference: -0.047, ci95: 0.122, paired_permutation_p: 0.48, better: 105, worse: 110 }
+    han_answers:     { NVFP4: 0 }
+    empty_or_truncated: { NVFP4: 0 }
+    note: "In the previous round the RadixArk-experts build scored 0.09 below FP8 with 60 content errors and one repetition loop."
+  speed_gb10_mtp1:
+    hu_decode_one_request:  { FP8: "42.1-43.4", NVFP4_with_template_MTP: 45.8, NVFP4: 49.8 }
+    hu_total_eight_requests: { FP8: "183-186", NVFP4_with_template_MTP: 252, NVFP4: 268 }
+    qa_total_eight_requests: { FP8: "169-176", NVFP4_with_template_MTP: 243, NVFP4: 265 }
+    json_one_eight:          { FP8: "49.6-49.8 / 209-210", NVFP4_with_template_MTP: "58.9 / 326", NVFP4: "58.3 / 309" }
+    mtp_acceptance_hu_qa:    { FP8: "1.39-1.45 / 1.53-1.54", NVFP4_with_template_MTP: "1.15 / 1.66", NVFP4: "1.42 / 1.62" }
+    weights_loaded_gib:      { FP8: 36.5, NVFP4: 24.8 }
+    disk_gb:                 { FP8: 60, NVFP4: 46.9 }
+  provenance_tensors:
+    own_nvfp4_experts:       { tensors: 122880, size_gb: 18.1 }
+    byte_identical_to_v2:    { tensors: 1227, size_gb: 6.5 }
+    ngram_table_from_radixark: { tensors: 129, size_gb: 20.6, note: "FP8 in both; 2.8 % of bytes one FP8 step apart from Qwen's" }
+    mtp_module:              { tensors: 31, size_gb: 1.6, note: "the template carried Qwen's 2026-12-07 MTP update; replaced with the original MTP before release" }
+  legal_control_laws_closed_book_wrong:
+    thinking_off: { FP8: 0.547, RadixArk_experts: 0.580, NVFP4: 0.540 }
+    thinking_on:  { FP8: 0.240, RadixArk_experts: 0.160, NVFP4: 0.180 }
+    with_section_supplied_off_on: { NVFP4: [0.002, 0.009] }
+    rag_refuses_when_source_lacks_answer_off_on: { FP8: [0.964, 0.988], NVFP4: [0.952, 0.982] }
+    han_answers: { NVFP4: "0/3088" }
+  kie_50x3:           { FP8: "93.75-95.75", NVFP4: 95.75 }
+  kie_unstable_items: { NVFP4: 11 }
+  tool_gate:          { NVFP4: "79-80/84, 24/24" }
+  morphology_accuracy: { FP8: 0.938, NVFP4: 0.939 }
+  calibration_variant_s4:
+    bits_per_character_loss_vs_fp8:
+      NVFP4:    { hu: "+0.37%", en: "+0.26%", business_legal: "+0.35%" }
+      NVFP4_s4: { hu: "+0.32%", en: "+0.25%", business_legal: "+0.37%" }
+      note: "both measured in the same run on 2026-12-16; NVFP4 business/legal was +0.36% at release"
+    blind_writing_mean: { FP8: 3.253, NVFP4: 3.213, NVFP4_s4: 3.207 }
+    content_errors:     { FP8: 65, NVFP4: 61, NVFP4_s4: 56 }
+    NVFP4_s4_vs_NVFP4:  { difference: -0.007, ci95: 0.123, paired_permutation_p: 0.96 }
+    length_terminated_answers: { NVFP4: 0, NVFP4_s4: 1 }
+    kie_50x3: { NVFP4: 95.75, NVFP4_s4: 93.75 }
+    note: "A second blind round with 12 new judges, same seed and guide; FP8 and NVFP4 answers are the same as in the first round."
+
+verdict: >-
+  Experts-only NVFP4 keeps the Hungarian fine-tune at the FP8 model's level in the blind writing test (3.18 vs. 3.23,
+  p about 0.48, equal content errors) with 11.7 GiB less memory, and is 15-18 % faster for one Hungarian request and
+  44-46 % faster for eight on one GB10. Hungarian calibration helps where its text is (business/legal register), not
+  across the board; mixing in some English brings English back to the data-free level. The Hungarian slowdown seen in
+  every earlier NVFP4 build came from an MTP module inherited with the template checkpoint, not from quantization.
+  Released.
+
+reproducibility:
+  level: R3
+  code: partial
+  data: private
+  results: aggregated
+  not_published: >-
+    The calibration, splice and provenance scripts, the 300 writing tasks and their answers (held out), the
+    bits-per-character corpus lists and the invoices (internal documents). The released weights, the public sources of
+    the calibration set, and the two public suites let a reader re-run the legal and morphology parts and rebuild a
+    comparable calibration set.
+  verified_by: >-
+    Every number is copied from the internal run log of these measurements and matches the model card of
+    k3dani/Qwen4-35B-A3B-hu-NVFP4 and the release article.
+
+limitations:
+  - "No own build from BF16 weights: ours started from FP8 (two roundings), RadixArk's from BF16 (one); its 0.08-point Hungarian bits-per-character edge is not explained."
+  - "One calibration recipe, two draws of the Hungarian-only set and one of the released mixed set; the s4 variant shows that reweighting the set does not move the blind score measurably."
+  - "The blind writing score is an LLM judge, not a human rater; 300 tasks, one sample per arm at temperature 0.6."
+  - "One setup: vLLM with the Marlin kernel on one GB10. SGLang, TensorRT-LLM, other GPUs and the native W4A4 path beyond bits per character not measured."
+  - "hu-morph-minimal-pairs does not separate quantization variants (all within its confidence interval)."
+  - "KIE is not deterministic at temperature 0 on this engine (about 11 of 50 items change across three runs)."
+
+related:
+  article: "https://docai.hu/blog/magyar-qwen4-nvfp4-sajat-kiadas"
+  experiments:
+    - "2026-12-08-qwen4-hu-lora-release-gb10"
+    - "2026-07-16-qwen36-fp8-vs-nvfp4-quality"
+    - "2026-07-23-moe-backend-selection-gb10"
+  evals:
+    - "hu-knowledge-hallucination"
+    - "hu-morph-minimal-pairs"
+    - "hu-invoice-kie"
+  references:
+    - "NVIDIA Model Optimizer 0.49 (Apache-2.0), local-Hessian scale search, experts-only NVFP4 recipe."
+    - "RadixArk/Qwen4-35B-A3B-NVFP4 (Apache-2.0), used as the file-layout template and the source of the n-gram table."
