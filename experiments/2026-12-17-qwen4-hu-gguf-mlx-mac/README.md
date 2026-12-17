@@ -13,7 +13,8 @@ Apache-2.0)
 > default MLX 4-bit recipe loses 6–9 % in bits per character; keeping everything except the routed experts and the
 > n-gram table at 8 bits brings that to 0.5–0.9 %, the range of the NVFP4 release, for 2 GiB more.** A MoE-aware AWQ
 > we wrote for the MLX build changed the result by less than the variation between test sets, so it was not used.
-> **Nothing here was run on a Mac**: all numbers come from a GB10, with llama.cpp's CUDA backend and MLX's CUDA backend.
+> **None of our measurements ran on a Mac**: all numbers here come from a GB10, with llama.cpp's CUDA backend and MLX's
+> CUDA backend. A community tester has since run both builds on an M3 Max ([results](https://gist.github.com/karolyp/b96ae37aae8afba21e8e72fe733300a3), see section 7).
 
 ---
 
@@ -156,8 +157,11 @@ GGUFs were not. Production is unchanged (vLLM on GB10). See [decision-record.md]
 
 ## 7. What are the limits of the measurement?
 
-- **Nothing was run on Apple silicon.** Speed, memory fit and the Metal kernels on a Mac are unmeasured; the GB10
-  speeds say nothing about a Mac.
+- **None of our own runs was on Apple silicon**, and the GB10 speeds say nothing about a Mac. After the release a
+  community tester ran both builds on one MacBook Pro (M3 Max, 64 GB) and [published the results](https://gist.github.com/karolyp/b96ae37aae8afba21e8e72fe733300a3): both started
+  with the commands from the model cards, the GGUF generated 64–66 tokens per second, the MLX build 52 with a peak of
+  34.6 GB, and no answer contained Chinese characters. That is one machine and a few prompts, outside this
+  measurement; other Macs, 48 GB included, are untested.
 - No blind writing judgment on either build. The automatic checks ran on the GGUF only.
 - The GGUF is measured against its own Q8_0, not against FP8; the MLX numbers use 20–40 documents per test set.
 - One AWQ configuration (one calibration draw, 20-point grid, at most 64 rows per expert).

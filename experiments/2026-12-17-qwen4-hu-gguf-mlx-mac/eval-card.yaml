@@ -187,7 +187,7 @@ reproducibility:
     k3dani/Qwen4-35B-A3B-hu-GGUF and k3dani/Qwen4-35B-A3B-hu-MLX-4bit.
 
 limitations:
-  - "Nothing was run on Apple silicon: llama.cpp ran with CUDA and MLX with its CUDA backend on a GB10. Speed, memory fit and Metal kernels on a Mac are unmeasured."
+  - "None of our own runs was on Apple silicon: llama.cpp ran with CUDA and MLX with its CUDA backend on a GB10. After the release a community tester ran both builds on one Mac (M3 Max, 64 GB): both started unchanged, GGUF 64-66 and MLX 52 tokens/s, MLX peak memory 34.6 GB, no Chinese characters. That is one machine and a handful of prompts, published by the tester, not part of this measurement; other Macs (48 GB included) are untested."
   - "No blind writing judgment on either build; the writing tasks were checked automatically on the GGUF only."
   - "The GGUF is measured against its own Q8_0, not against the FP8 model; the MLX bits per character use subsets (20-40 documents per corpus)."
   - "One AWQ configuration (one calibration draw, 20-point grid, 64 rows per expert); a different setup could behave differently."
@@ -201,3 +201,4 @@ related:
     - "llama.cpp build b13385 (MIT), convert_hf_to_gguf, llama-imatrix, llama-quantize, llama-perplexity --kl-divergence."
     - "mlx 0.32.5 and mlx-vlm 0.8.5 (MIT)."
     - "AWQ: Lin et al., Activation-aware Weight Quantization (arXiv 2306.00978)."
+    - "Community Mac test of both builds (M3 Max, 64 GB, 2026-12-17): https://gist.github.com/karolyp/b96ae37aae8afba21e8e72fe733300a3"
