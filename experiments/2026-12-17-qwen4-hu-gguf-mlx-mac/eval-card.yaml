@@ -1,0 +1,203 @@
+id: qwen4-hu-gguf-mlx-mac
+version: "1.0"
+date: "2026-12-17"
+title: "Hungarian Qwen4-35B-A3B for llama.cpp and MLX: a Hungarian importance matrix for GGUF Q4_K_M, and a 4-bit MLX recipe that keeps the small layers at 8 bits (measured on a GB10, not on a Mac)"
+question: >-
+  Can the Hungarian Qwen4-35B-A3B fine-tune (v2) be released in 4-bit formats that run on Apple silicon (GGUF for
+  llama.cpp, MLX) without losing much against the FP8 model, does a Hungarian importance matrix help the GGUF, and
+  which MLX recipe keeps the loss near the NVFP4 release?
+
+task:
+  type: inference-performance     # quantization for other runtimes; endpoints: KL divergence (GGUF), bits per character (MLX), automatic checks on 300 writing tasks
+  document_types: [business-letter, explanation, summary, rewrite]
+  language: [hu, en]
+  output_format: free text
+
+dataset:
+  name: "bits-per-character corpora (Hungarian Wikipedia, Hungarian business and legal, everyday Hungarian business replies, English Wikipedia); 300 Hungarian writing tasks; the 193-sequence calibration set of the NVFP4 release"
+  size:
+    automatic_writing_tasks: 300
+    kld_chunks_per_corpus: 20
+    kld_chunk_tokens: 2048
+    bpc_subset_documents: { hu: 30, everyday_business: 40, business_legal: 30, en: 20 }
+    bpc_subset_tokens: { hu: 28064, everyday_business: 9689, business_legal: 19257, en: 13011 }
+    imatrix_calibration_sequences: 193
+    imatrix_calibration_tokens: 266781
+    awq_calibration_tokens: 29819
+  access: private                 # the calibration set is drawn from public sources; the writing tasks are held out; the corpora lists are internal
+  ground_truth: >-
+    KL divergence: llama-perplexity --kl-divergence against the Q8_0 logits of the same GGUF conversion. Bits per
+    character: teacher forcing, the first token of each document skipped, total negative log-likelihood in bits
+    divided by characters; the MLX scorer mirrors the vLLM scorer and gives identical token counts on every document.
+    Writing tasks: automatic checks only (error, empty, truncated, Han characters, CJK in the reasoning, repetition
+    loop); no blind judgment.
+  notes: >-
+    The everyday business replies are 200 held-out answers in the register the model is meant for. The importance
+    matrix uses the calibration set of the NVFP4 release, which excludes the articles of the bits-per-character
+    corpora by page id and a text probe.
+
+systems:
+  - label: FP8
+    role: baseline
+    model: k3dani/Qwen4-35B-A3B-hu-FP8 (v2)
+    quantisation: FP8
+    engine: "vLLM (bits per character)"
+    hardware: "DGX Spark GB10"
+  - label: NVFP4
+    role: control
+    model: k3dani/Qwen4-35B-A3B-hu-NVFP4
+    quantisation: NVFP4 (routed experts) + FP8 n-gram table + BF16 rest
+    engine: "vLLM, --moe-backend marlin"
+    hardware: "DGX Spark GB10"
+  - label: GGUF-Q8_0
+    role: baseline
+    model: "v2 dequantized to BF16, converted with llama.cpp b13385 (451ada1), Q8_0"
+    quantisation: Q8_0
+    engine: "llama.cpp b13385, CUDA"
+    hardware: "DGX Spark GB10"
+    notes: "Reference logits for the KL divergence."
+  - label: GGUF-Q4_K_M-noimatrix
+    role: control
+    model: "same conversion, Q4_K_M without importance matrix"
+    quantisation: Q4_K_M
+  - label: GGUF-Q4_K_M
+    role: candidate
+    model: k3dani/Qwen4-35B-A3B-hu-GGUF
+    quantisation: "Q4_K_M with a Hungarian importance matrix (n-gram table Q8_0, 35.5 GB)"
+    engine: "llama.cpp b13385, CUDA; llama-server with 8 parallel slots for the writing tasks"
+    hardware: "DGX Spark GB10"
+    sampling: { writing_tasks: "thinking on, temperature 0.6, top_p 0.95, top_k 20, max 32,768 tokens" }
+    notes: "imatrix on the Q8_0 model, chat format (--parse-special), context 2,048, 130 chunks."
+  - label: GGUF-Q5_K_M / Q6_K
+    role: control
+    model: "same conversion and importance matrix"
+    quantisation: Q5_K_M / Q6_K
+    notes: "Measured, not published."
+  - label: MLX-8bit
+    role: control
+    model: "v2 dequantized to BF16, mlx-vlm 0.8.5 convert, 8-bit affine, group 64"
+    quantisation: MLX 8-bit
+    engine: "mlx 0.32.5 with mlx-cuda-13"
+    hardware: "DGX Spark GB10"
+    notes: "Checks the conversion itself."
+  - label: MLX-4bit-default
+    role: control
+    model: "mlx-vlm 0.8.5 default 4-bit recipe (everything 4-bit group 64, the two router gates 8-bit), as in other public MLX conversions of Qwen4"
+    quantisation: MLX 4-bit
+  - label: MLX-4bit-ng8
+    role: control
+    model: "default 4-bit recipe with the n-gram table at 8 bits"
+    quantisation: MLX 4-bit + 8-bit n-gram table
+  - label: MLX-4bit-mix
+    role: candidate
+    model: k3dani/Qwen4-35B-A3B-hu-MLX-4bit
+    quantisation: "routed experts and n-gram table 4-bit group 64, every other quantizable layer 8-bit group 64, vision tower BF16 (33.6 GB)"
+    engine: "mlx 0.32.5 with mlx-cuda-13, mlx-vlm 0.8.5"
+    hardware: "DGX Spark GB10"
+  - label: MLX-4bit-mix-AWQ
+    role: control
+    model: "the mix recipe plus an own MoE-aware AWQ on the routed experts"
+    quantisation: MLX 4-bit mix
+    notes: >-
+      The built-in mlx-vlm AWQ scales only dense layers with an nn.RMSNorm before them and would change nothing on this
+      model. Ours folds a shared channel scale for gate/up into the zero-centred hyper-connection norm (compensating the
+      router, shared expert and hyper-connection projections) and a per-expert scale for down into the up projection;
+      grid search over 20 ratios on the calibration rows routed to each expert, plain rounding kept unless beaten; a
+      per-layer identity check (at most 1.1 % relative difference, bf16 rounding) before quantization. Activations from
+      32 sequences of the NVFP4 calibration set (29,819 tokens) through the mix model.
+
+metrics:
+  - name: kl_divergence_vs_q8
+    definition: "Mean KL divergence of the quantized model's next-token distribution from the Q8_0 model's, 20 chunks of 2,048 tokens per corpus."
+    primary: true
+  - name: bits_per_character_loss
+    definition: "Relative change of the total negative log-likelihood against the FP8 model on the same documents with the same token counts."
+    primary: true
+  - name: writing_automatic_checks
+    definition: "Counts of error, empty, truncated, Han-in-answer, CJK-in-reasoning and repetition-loop answers on 300 Hungarian writing tasks."
+  - name: decode_tokens_per_s
+    definition: "Single-request decode speed with llama-server on the GB10 (informative only; says nothing about a Mac)."
+
+decision_rule: >-
+  Release a GGUF Q4_K_M if the Hungarian importance matrix lowers its KL divergence on the Hungarian corpora and the 300
+  writing tasks show no empty, truncated, Han or looping answer. Release one MLX 4-bit build whose bits-per-character
+  loss is in the range of the NVFP4 release (below about 1 %), choosing the simpler recipe when two are within the
+  variation between corpora. Both cards state that nothing was tested on a Mac.
+
+results:
+  gguf_kld_vs_q8:
+    hu:             { Q4_K_M_noimatrix: 0.0398, Q4_K_M: 0.0306, Q5_K_M: 0.0138, Q6_K: 0.0089 }
+    business_legal: { Q4_K_M_noimatrix: 0.0323, Q4_K_M: 0.0236, Q5_K_M: 0.0108, Q6_K: 0.0071 }
+    everyday:       { Q4_K_M_noimatrix: 0.0370, Q4_K_M: 0.0280, Q5_K_M: 0.0138, Q6_K: 0.0087 }
+    en:             { Q4_K_M_noimatrix: 0.0348, Q4_K_M: 0.0259, Q5_K_M: 0.0117, Q6_K: 0.0074 }
+    hu_same_top_token: { Q4_K_M_noimatrix: 0.9120, Q4_K_M: 0.9186 }
+    hu_ppl_ratio_vs_q8: { Q4_K_M_noimatrix: 1.0231, Q4_K_M: 1.0174 }
+    kld_error_bars: "0.0003-0.0007"
+    imatrix_effect: "23-27 % lower KL divergence on every corpus, English included"
+  gguf_sizes_gb: { Q8_0: 59.1, Q6_K: 50.6, Q5_K_M: 40.4, Q4_K_M: 35.5, mtp_Q8_0: 2.0, imatrix: 0.4 }
+  gguf_writing_300_automatic:
+    Q4_K_M: { error: 0, empty: 0, truncated: 0, han_answer: 0, cjk_reasoning: 0, loop: 0, completion_tokens_median: 368, completion_tokens_mean: 606 }
+    NVFP4_s4_unreleased:  { error: 0, empty: 1, truncated: 1, han_answer: 0, cjk_reasoning: 0, loop: 0, completion_tokens_median: 393, completion_tokens_mean: 759 }
+    note: "The NVFP4 row is the unreleased s4 calibration variant of the NVFP4 experiment (same tasks and sampling); the released NVFP4 build had no answer cut off."
+    wall_time_s: 883
+  gguf_speed_gb10:
+    one_request_tok_s: "67-70"
+    mtp_draft_acceptance: "33-39 %"
+    mtp_draft_tok_s: "60-83 (no gain at default draft settings)"
+  mlx_bpc_loss_vs_fp8:
+    reference_fp8_bpc: { hu: 0.85228, everyday: 0.88153, business_legal: 0.81510, en: 0.64511 }
+    NVFP4:            { hu: "+0.47%", everyday: "+0.57%", business_legal: "+0.35%" }   # released build; English measured only for s4 (+0.34%)
+    MLX_8bit:         { hu: "-0.01%" }
+    MLX_4bit_mix:     { hu: "+0.88%", everyday: "+0.59%", business_legal: "+0.56%", en: "+0.54%" }
+    MLX_4bit_mix_AWQ: { hu: "+0.80%", everyday: "+0.82%", business_legal: "+0.54%", en: "+0.43%" }
+    MLX_4bit_default: { hu: "+6.35%", everyday: "+9.20%", business_legal: "+6.95%", en: "+6.35%" }
+    MLX_4bit_ng8:     { hu: "+6.36%", everyday: "+8.09%", business_legal: "+6.87%", en: "+6.06%" }
+    token_weighted_mean: { MLX_4bit_mix: "+0.69%", MLX_4bit_mix_AWQ: "+0.66%" }
+  mlx_sizes_gib: { MLX_8bit: 56, MLX_4bit_default: 30, MLX_4bit_ng8: 40, MLX_4bit_mix: 32, MLX_4bit_mix_AWQ: 32 }
+  mlx_awq_layer_error_reduction:
+    gate_up: "4-12 % (layers 0, 1, 20, 39)"
+    down: "17-44 % (same layers)"
+  mlx_tokenizer:
+    finding: "The converted folder's auto_map entries point to remote-code files that need a tiktoken.model the checkpoint lacks; mlx_vlm.load() then returns a video processor and generate fails."
+    fix: "auto_map removed from three JSON files, remote-code Python files left out; the tokenizer loads from tokenizer.json."
+    token_id_mismatch_documents: "0/400"
+    chat_template_identical: "thinking on and off"
+
+verdict: >-
+  The Hungarian importance matrix lowers the Q4_K_M's KL divergence by 23-27 % on every corpus, and the Q4_K_M passes
+  the automatic checks on 300 writing tasks. For MLX the default 4-bit recipe loses 6-9 % in bits per character; the
+  loss comes from the small layers (hyper-connection projections, attention, shared experts) put at 4 bits, not from
+  the experts or the n-gram table. Keeping those at 8 bits costs 2 GiB and brings the loss to 0.5-0.9 %, the range of
+  the NVFP4 release. Our MoE-aware AWQ changes that by less than the variation between corpora, so the simpler recipe
+  was released. Both released; neither has been run on a Mac.
+
+reproducibility:
+  level: R3
+  code: partial
+  data: private
+  results: aggregated
+  runs_per_variant: 1
+  not_published: >-
+    The conversion and measurement scripts, the MoE-AWQ code, the 300 writing tasks and their answers (held out), and
+    the corpus lists. The released GGUF and MLX files, the importance matrix (in the GGUF repository), the MLX
+    quantization predicate (in the MLX model card) and the public sources of the calibration set let a reader rebuild
+    both releases and compare them with their own text.
+  verified_by: >-
+    Every number is copied from the internal run logs of these measurements and matches the model cards of
+    k3dani/Qwen4-35B-A3B-hu-GGUF and k3dani/Qwen4-35B-A3B-hu-MLX-4bit.
+
+limitations:
+  - "Nothing was run on Apple silicon: llama.cpp ran with CUDA and MLX with its CUDA backend on a GB10. Speed, memory fit and Metal kernels on a Mac are unmeasured."
+  - "No blind writing judgment on either build; the writing tasks were checked automatically on the GGUF only."
+  - "The GGUF is measured against its own Q8_0, not against the FP8 model; the MLX bits per character use subsets (20-40 documents per corpus)."
+  - "One AWQ configuration (one calibration draw, 20-point grid, 64 rows per expert); a different setup could behave differently."
+  - "Image input (included unquantized in the MLX build, not in the GGUF) was not tested."
+
+related:
+  experiments:
+    - "2026-12-16-qwen4-hu-nvfp4-gb10"
+    - "2026-12-08-qwen4-hu-lora-release-gb10"
+  references:
+    - "llama.cpp build b13385 (MIT), convert_hf_to_gguf, llama-imatrix, llama-quantize, llama-perplexity --kl-divergence."
+    - "mlx 0.32.5 and mlx-vlm 0.8.5 (MIT)."
+    - "AWQ: Lin et al., Activation-aware Weight Quantization (arXiv 2306.00978)."
